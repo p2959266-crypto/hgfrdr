@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShadowInbox - Ultra Fast</title>
+    <style>
+        :root { --primary: #00d2ff; --bg: #0a0a0a; --card: #161616; --text: #ffffff; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 20px; margin: 0; }
+        .container { width: 100%; max-width: 500px; background: var(--card); padding: 30px; border-radius: 20px; text-align: center; border: 1px solid #333; }
+        h1 { color: var(--primary); font-size: 2em; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; }
+        .email-display { background: #000; padding: 20px; border-radius: 12px; margin: 20px 0; border: 2px double var(--primary); font-family: monospace; font-size: 1.2em; color: var(--primary); cursor: pointer; transition: 0.2s; }
+        .email-display:active { transform: scale(0.95); }
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        button { padding: 15px; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 1em; background: #222; color: white; transition: 0.3s; }
+        .btn-gen { background: var(--primary); color: #000; box-shadow: 0 0 15px rgba(0, 210, 255, 0.3); }
+        .btn-gen:hover { background: #00b8e6; box-shadow: 0 0 25px rgba(0, 210, 255, 0.5); }
+        .inbox { margin-top: 30px; text-align: left; }
+        .msg-card { background: #1f1f1f; padding: 15px; border-radius: 12px; margin-bottom: 15px; border-left: 5px solid var(--primary); animation: slideIn 0.3s ease-out; }
+        .msg-card b { color: var(--primary); font-size: 1.1em; display: block; margin-bottom: 5px; }
+        .msg-content { background: #111; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 0.9em; color: #bbb; border: 1px solid #333; }
+        .status { font-size: 0.8em; color: #555; margin-top: 15px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .dot { height: 10px; width: 10px; background: #00ff00; border-radius: 50%; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { opacity: 0.3; } 50% { opacity: 1; } 100% { opacity: 0.3; } }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>SHADOW INBOX</h1>
+        <p style="color:#888">Gerador de E-mails em Massa - Ultra Rápido</p>
+
+        <div id="email-display" class="email-display" onclick="copy()">Clique em Gerar</div>
+
+        <div class="btn-group">
+            <button class="btn-gen" onclick="newEmail()">🔄 GERAR NOVO</button>
+            <button onclick="copy()">📋 COPIAR</button>
+        </div>
+
+        <div id="active-status" class="status" style="display:none">
+            <div class="dot"></div> Conectado ao servidor. Aguardando códigos...
+        </div>
+
+        <div class="inbox" id="inbox"></div>
+    </div>
+
+    <script>
+        let current = { user: "", domain: "" };
+        let timer = null;
+        let seenIds = new Set();
+
+        async function newEmail() {
+            if(timer) clearInterval(timer);
+            seenIds.clear();
+            document.getElementById('inbox').innerHTML = "";
+            
+            // Domínios da API para funcionamento real
+            const domains = ["1secmail.com", "1secmail.net", "1secmail.org"];
+            current.domain = domains[Math.floor(Math.random() * domains.length)];
+            current.user = Math.random().toString(36).substring(2, 12);
+            
+            // Exibe o e-mail na tela
+            document.getElementById('email-display').innerText = `${current.user}@${current.domain}`;
+            document.getElementById('active-status').style.display = 'flex';
+
+            // Inicia busca ultra rápida (2 segundos)
+            check();
+            timer = setInterval(check, 2000);
+        }
+
+        async function check() {
+            if (!current.user) return;
+            try {
+                const r = await fetch(`https://www.1secmail.com/api/v1/?action=getMessages&login=${current.user}&domain=${current.domain}`);
+                const msgs = await r.json();
+                
+                for (const m of msgs) {
+                    if (!seenIds.has(m.id)) {
+                        seenIds.add(m.id);
+                        const dr = await fetch(`https://www.1secmail.com/api/v1/?action=readMessage&login=${current.user}&domain=${current.domain}&id=${m.id}`);
+                        const d = await dr.json();
+                        
+                        const card = document.createElement('div');
+                        card.className = 'msg-card';
+                        card.innerHTML = `
+                            <b>📩 ${m.subject}</b>
+                            <small>De: ${m.from}</small>
+                            <div class="msg-content">${d.textBody || d.body}</div>
+                        `;
+                        document.getElementById('inbox').prepend(card);
+                        // Alerta sonoro básico se quiser (opcional)
+                        console.log("Nova mensagem!");
+                    }
+                }
+            } catch (e) { console.error("Erro na conexão rápida."); }
+        }
+
+        function copy() {
+            const t = document.getElementById('email-display').innerText;
+            if(t.includes('@')) {
+                navigator.clipboard.writeText(t);
+                alert("Copiado com sucesso!");
+            }
+        }
+    </script>
+</body>
+</html>
